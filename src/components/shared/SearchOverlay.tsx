@@ -19,8 +19,8 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const debounced = useDebounce(q.trim(), 200);
-  const { data = [], isFetching } = useSearch(debounced);
-  const results = debounced ? data.slice(0, 8) : [];
+  const { data, isFetching } = useSearch(debounced);
+  const results = debounced ? (data?.items ?? []).slice(0, 8) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -115,6 +115,11 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
               </div>
             )}
 
+            {debounced && data?.didYouMean && (
+              <p className="px-4 pt-3 text-sm text-muted">
+                Showing results for <span className="font-semibold text-gold">{data.didYouMean}</span>
+              </p>
+            )}
             {debounced && (
               <ul className="max-h-[60vh] overflow-y-auto py-2">
                 {results.map((t, i) => (

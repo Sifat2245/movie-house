@@ -5,6 +5,8 @@ import { LuDownload, LuPlay } from "react-icons/lu";
 import type { MediaFile, TitleCard } from "@/types/catalog";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { artworkFor } from "@/utils/artwork";
+import FrameImage from "@/components/shared/FrameImage";
+import { frameUrl } from "@/services/catalog.service";
 import { formatBytes } from "@/utils/format";
 import CopyLinkButton from "@/components/shared/CopyLinkButton";
 
@@ -19,10 +21,7 @@ export default function EpisodeRow({ titleId, file, index, title }: { titleId: s
       <Link href={`/watch/${titleId}?f=${encodeURIComponent(file.key)}`} className="absolute inset-0" aria-label={`Play ${file.label}`} />
       <span className="w-7 shrink-0 text-center font-display text-2xl font-extrabold text-faint group-hover:text-cream">{file.episode ?? index}</span>
       <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md sm:w-40" style={{ background: art.background }}>
-        {title.meta?.backdrop && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={title.meta.backdrop.replace("/w1280/", "/w300/")} alt="" className="absolute inset-0 size-full object-cover opacity-60" loading="lazy" />
-        )}
+        <FrameImage src={frameUrl(file.url, 0.22, 320)} className="absolute inset-0 size-full object-cover" />
         <span className="absolute inset-0 grid place-items-center">
           <span className="grid size-9 place-items-center rounded-full bg-black/50 ring-1 ring-white/50 backdrop-blur transition-transform group-hover:scale-110 group-hover:bg-cream group-hover:text-ink">
             <LuPlay className="ml-0.5 size-4 fill-current" />

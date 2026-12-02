@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { TitleDetailResponse } from "@/services/catalog.service";
 import EpisodeRow from "./EpisodeRow";
+import DownloadMenu from "./DownloadMenu";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { cn } from "@/utils/cn";
 
@@ -17,8 +18,14 @@ export default function EpisodeBrowser({ detail }: { detail: TitleDetailResponse
   return (
     <section>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="font-display text-3xl font-extrabold uppercase tracking-wide">Episodes</h2>
-        <p className="text-sm text-faint">{season.files.length} episodes</p>
+        <h2 className="flex items-center gap-3 font-display text-3xl font-extrabold uppercase tracking-wide">
+          <span aria-hidden className="h-6 w-1.5 rounded-sm bg-gold" />
+          Episodes
+        </h2>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-faint">{season.files.length} episodes</p>
+          <DownloadMenu files={season.files} name={`${detail.title.name} ${season.name}`} />
+        </div>
       </div>
 
       {detail.seasons.length > 1 && (

@@ -1,33 +1,49 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import VideoPlayer from "./VideoPlayer";
+import Toasts, { useToasts } from "./Toasts";
 import { LinkButton } from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
-import { useTitle } from "@/hooks/api/useCatalog";
+import ReelLoader from "@/components/common/ReelLoader";
+import { useProbe, useTitle } from "@/hooks/api/useCatalog";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
+import { useWatchParty } from "@/hooks/useWatchParty";
+import { partyService } from "@/services/party.service";
 import { displayName } from "@/utils/format";
 
 export default function WatchView({ id }: { id: string }) {
   const router = useRouter();
   const sp = useSearchParams();
+  const partyCode = sp.get("party");
   const { data, isLoading, isError } = useTitle(id);
   const { lastFor } = useWatchHistory();
+  const { toasts, notify } = useToasts();
 
-  const playlist = useMemo(
-    () => (data ? [...data.seasons.flatMap((s) => s.files), ...data.files] : []),
-    [data],
-  );
+  const playlist = useMemo(() => (data ? [...data.seasons.flatMap((s) => s.files), ...data.files] : []), [data]);
 
   const requested = sp.get("f");
   const last = lastFor(id);
-  const current =
-    playlist.find((f) => f.key === requested) ??
-    playlist.find((f) => f.key === last?.fileKey) ??
-    playlist[0];
+  const current = playlist.find((f) => f.key === requested) ?? playlist.find((f) => f.key === last?.fileKey) ?? playlist[0];
   const index = current ? playlist.indexOf(current) : -1;
   const next = index >= 0 ? playlist[index + 1] : undefined;
+
+  // Know the codecs before choosing direct play vs. server conversion (cached after the first look).
+  const probe = useProbe(current?.url);
+  const [probeGaveUp, setProbeGaveUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setProbeGaveUp(true), 6000);
+    return () => clearTimeout(t);
+  }, [current?.url]);
+
+  const go = useCallback(
+    (key: string, code: string | null = partyCode) =>
+      router.replace(`/watch/${id}?f=${encodeURIComponent(key)}${code ? `&party=${code}` : ""}`, { scroll: false }),
+    [router, id, partyCode],
+  );
+
+  const party = useWatchParty(partyCode, go, notify);
 
   useEffect(() => {
     if (data && current) {
@@ -36,10 +52,10 @@ export default function WatchView({ id }: { id: string }) {
     }
   }, [data, current]);
 
-  if (isLoading) {
+  if (isLoading || (current && probe.isLoading && !probeGaveUp)) {
     return (
       <div className="grid h-dvh place-items-center bg-black">
-        <span className="size-12 animate-spin rounded-full border-2 border-white/15 border-t-gold" />
+        <ReelLoader label="Threading the projector…" />
       </div>
     );
   }
@@ -56,17 +72,28 @@ export default function WatchView({ id }: { id: string }) {
     );
   }
 
-  const go = (key: string) => router.replace(`/watch/${id}?f=${encodeURIComponent(key)}`, { scroll: false });
-
   return (
-    <VideoPlayer
-      key={current.key}
-      title={data.title}
-      file={current}
-      playlist={playlist}
-      next={next}
-      onSelect={go}
-      onBack={() => (window.history.length > 1 ? router.back() : router.push(`/title/${id}`))}
-    />
+    <>
+      <VideoPlayer
+        key={current.key}
+        title={data.title}
+        file={current}
+        playlist={playlist}
+        next={next}
+        versions={data.versions}
+        probe={probe.data}
+        party={party}
+        notify={notify}
+        onSelect={(key) => go(key)}
+        onStartParty={async (position) => {
+          const { code } = await partyService.create({ titleId: id, fileKey: current.key, position, memberId: party.me });
+          go(current.key, code);
+          notify("Party started. Copy the link and send it to friends.");
+        }}
+        onLeaveParty={() => go(current.key, null)}
+        onBack={() => (window.history.length > 1 ? router.back() : router.push(`/title/${id}`))}
+      />
+      <Toasts toasts={toasts} />
+    </>
   );
 }

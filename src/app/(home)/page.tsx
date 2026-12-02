@@ -5,6 +5,9 @@ import ContinueWatchingRow from "./components/ContinueWatchingRow";
 import MyListRow from "./components/MyListRow";
 import CategoryTiles from "./components/CategoryTiles";
 import HomeError from "./components/HomeError";
+import ForYouRows from "./components/ForYouRows";
+import FollowingRow from "./components/FollowingRow";
+import NowShowingTicker from "./components/NowShowingTicker";
 import ContentRow from "@/components/shared/ContentRow";
 import { RowSkeleton } from "@/components/common/Skeletons";
 import { useHome } from "@/hooks/api/useCatalog";
@@ -37,10 +40,13 @@ export default function HomePage() {
           </>
         ) : (
           <>
+            <FollowingRow />
             {first && <ContentRow {...rowProps(first)} />}
+            {first && <NowShowingTicker items={first.items} />}
+            <ForYouRows />
             {second && <ContentRow {...rowProps(second)} />}
             <MyListRow />
-            {data && <CategoryTiles sections={data.sections} />}
+            {data && <CategoryTiles sections={data.sections} themes={data.themes} />}
             {rest.map((row) => (
               <ContentRow key={row.key} {...rowProps(row)} />
             ))}

@@ -2,12 +2,15 @@
 
 import { motion } from "framer-motion";
 import { SECTION_MAP } from "@/config/sections";
+import { THEME_MAP } from "@/config/themes";
 import type { BrowseParams } from "@/services/catalog.service";
 
 export default function BrowseHeader({ params, total }: { params: BrowseParams; total?: number }) {
   const section = params.section ? SECTION_MAP.get(params.section) : undefined;
-  const heading = section?.label ?? (params.kind === "movie" ? "Movies" : params.kind === "series" ? "Series" : "Browse everything");
+  const theme = params.theme ? THEME_MAP.get(params.theme) : undefined;
+  const heading = theme?.label ?? section?.label ?? (params.kind === "movie" ? "Movies" : params.kind === "series" ? "Series" : "Browse everything");
   const blurb =
+    theme?.description ??
     section?.description ??
     (params.kind === "movie"
       ? "Every film on the server, from Hollywood to Bollywood to world cinema."

@@ -10,6 +10,7 @@ import {
 } from "@/utils/parse-name";
 import { getStore, toCards, type IndexedTitle } from "./store";
 import { versionsOf } from "./queries";
+import { relatedTo } from "./similarity";
 
 const DETAIL_TTL = 10 * 60_000;
 const g = globalThis as unknown as { __detailCache?: Map<string, { at: number; value: Omit<TitleDetail, "title" | "related"> }> };
@@ -55,13 +56,13 @@ function buildFiles(entries: DirEntry[], baseUrl: string, extraSubs: DirEntry[] 
 
 const isSubsFolder = (e: DirEntry) => e.isDir && /^(subs?|subtitles?)$/i.test(e.name);
 
-async function readContents(t: IndexedTitle) {
+export async function readContents(t: IndexedTitle): Promise<{ seasons: Season[]; files: MediaFile[] }> {
   const hit = cache.get(t.id);
   if (hit && Date.now() - hit.at < DETAIL_TTL) return hit.value;
 
   if (t.isFile) {
     const base = t.url.slice(0, t.url.lastIndexOf("/") + 1);
-    const value = { seasons: [], files: buildFiles([{ name: decodeURIComponent(t.url.slice(base.length)), url: t.url, isDir: false, size: t.size }], base) };
+    const value = { seasons: [] as Season[], files: buildFiles([{ name: decodeURIComponent(t.url.slice(base.length)), url: t.url, isDir: false, size: t.size }], base) };
     cache.set(t.id, { at: Date.now(), value });
     return value;
   }
@@ -102,33 +103,23 @@ export async function getTitleDetail(id: string): Promise<(TitleDetail & { versi
   const [contents, , versions] = await Promise.all([readContents(t), getMeta(t), versionsOf(id)]);
   const [card] = await toCards([t], 0);
 
-  // "More like this": same section, sharing a genre if we know genres, near in time.
-  const genres = new Set(card.meta?.genres ?? []);
-  const pool = store.titles.filter(
-    (o) => o.section === t.section && o.id !== t.id && o.groupKey !== t.groupKey,
-  );
-  const scored = pool
-    .map((o) => {
-      let score = 0;
-      if (t.bucket && o.bucket === t.bucket) score += 2;
-      if (t.year && o.year) score += Math.max(0, 3 - Math.abs(t.year - o.year) / 2);
-      return { o, score: score + Math.random() * 0.5 };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 40)
-    .map((s) => s.o);
-  let relatedCards = await toCards(scored, 1500);
-  if (genres.size) {
-    relatedCards = relatedCards
-      .map((c) => ({ c, s: c.meta?.genres.filter((gn) => genres.has(gn)).length ?? 0 }))
-      .sort((a, b) => b.s - a.s)
-      .map((x) => x.c);
-  }
+  const relatedCards = await toCards(relatedTo(store, t, 18), 1500);
 
   return {
     title: card,
     ...contents,
-    related: relatedCards.slice(0, 18),
+    related: relatedCards,
     versions: await toCards(versions, 0),
   };
+}
+
+/** The file that best represents a title (first episode, or the movie itself). */
+export async function primaryFile(id: string) {
+  const store = await getStore();
+  const t = store.byId.get(id);
+  if (!t) return null;
+  const { seasons, files } = await readContents(t);
+  const pool = seasons[0]?.files.length ? seasons[0].files : files;
+  // For movies with several parts or extras, the biggest file is the feature.
+  return t.kind === "movie" ? [...pool].sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0] : pool[0];
 }

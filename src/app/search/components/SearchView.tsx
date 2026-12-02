@@ -16,7 +16,8 @@ export default function SearchView() {
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [kind, setKind] = useState<KindFilter>("all");
   const debounced = useDebounce(q.trim(), 250);
-  const { data = [], isFetching, isLoading } = useSearch(debounced);
+  const { data: result, isFetching, isLoading } = useSearch(debounced);
+  const data = result?.items ?? [];
 
   useEffect(() => {
     const qs = debounced ? `?q=${encodeURIComponent(debounced)}` : "";
@@ -51,6 +52,11 @@ export default function SearchView() {
         {isFetching && <span className="absolute -bottom-0.5 left-0 h-0.5 w-1/3 animate-pulse bg-gold" />}
       </div>
 
+      {result?.didYouMean && (
+        <p className="mt-4 text-muted">
+          Showing results for <button onClick={() => setQ(result.didYouMean!)} className="font-semibold text-gold underline-offset-4 hover:underline">{result.didYouMean}</button>
+        </p>
+      )}
       {debounced && data.length > 0 && <KindTabs value={kind} onChange={setKind} counts={counts} />}
 
       <div className="mt-8">

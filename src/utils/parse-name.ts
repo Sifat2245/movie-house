@@ -74,18 +74,29 @@ export function parseName(raw: string, opts: { ranked?: boolean } = {}): ParsedN
   }
 
   // Title, then a year (optionally a range or in brackets), then anything.
-  const m = s.match(
-    /^(.+?)[\s._\-([]+\(?\s*((?:19|20)\d{2})\s*(?:[-–]\s*(?:(?:19|20)\d{2})?\s*)?[)\]]?(?=[\s._\-([]|$)/,
-  );
-
-  let name: string;
+  // Numbers that can't be a release year ("Blade Runner 2049") stay in the title.
+  const maxYear = new Date().getFullYear() + 1;
+  const yearRe =
+    /[\s._\-([]+\(?\s*((?:19|20)\d{2})\s*(?:[-–]\s*((?:19|20)\d{2})?\s*)?[)\]]?(?=[\s._\-([]|$)/g;
+  let name = "";
   let year: number | undefined;
-  if (m && tidy(m[1]).length > 0) {
-    name = m[1];
-    year = Number(m[2]);
-  } else {
-    name = s.replace(NOISE, "");
+  for (const m of s.matchAll(yearRe)) {
+    const y = Number(m[1]);
+    const before = s.slice(0, m.index);
+    if (y >= 1900 && y <= maxYear && tidy(before).length > 0) {
+      name = before;
+      year = y;
+      break;
+    }
+    // "Blade-Runner-2049-2017": the first number is part of the title.
+    const end = Number(m[2]);
+    if (y > maxYear && end >= 1900 && end <= maxYear) {
+      name = `${before} ${y}`;
+      year = end;
+      break;
+    }
   }
+  if (!year) name = s.replace(NOISE, "");
 
   if (ep) name = name.replace(/[\s._-]S\d{1,2}[\s._-]?E\d{1,3}.*$/i, "");
   name = tidy(name.replace(NOISE, "")) || tidy(s);

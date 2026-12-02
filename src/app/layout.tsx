@@ -4,6 +4,8 @@ import "./globals.css";
 import QueryProvider from "@/providers/QueryProvider";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
+import IntroLeader from "@/components/shared/IntroLeader";
+import SpatialNavProvider from "@/providers/SpatialNavProvider";
 
 const body = Manrope({ variable: "--font-body", subsets: ["latin"] });
 const display = Big_Shoulders({
@@ -25,9 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${body.variable} ${display.variable} antialiased`}>
       <body className="grain flex min-h-dvh flex-col">
         <QueryProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <SpatialNavProvider>
+            <IntroLeader />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </SpatialNavProvider>
         </QueryProvider>
       </body>
     </html>

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LuCheck } from "react-icons/lu";
 import { cn } from "@/utils/cn";
 
-export default function PlayerMenu<T extends number>({
+export default function PlayerMenu<T extends string | number>({
   label,
   icon,
   value,
@@ -15,7 +15,7 @@ export default function PlayerMenu<T extends number>({
   label: string;
   icon: ReactNode;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; hint?: string }[];
   onChange: (v: T) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -60,8 +60,11 @@ export default function PlayerMenu<T extends number>({
                   }}
                   className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-white/8"
                 >
-                  <LuCheck className={cn("size-4 text-gold", o.value !== value && "invisible")} />
-                  {o.label}
+                  <LuCheck className={cn("size-4 shrink-0 text-gold", o.value !== value && "invisible")} />
+                  <span>
+                    {o.label}
+                    {o.hint && <span className="block text-xs text-faint">{o.hint}</span>}
+                  </span>
                 </button>
               </li>
             ))}

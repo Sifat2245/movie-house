@@ -1,5 +1,8 @@
 import { SECTIONS, SECTION_MAP } from "@/config/sections";
-import type { FacetData, HomeData, HomeRow, Paginated, TitleCard } from "@/types/catalog";
+import { THEMES, THEME_MAP } from "@/config/themes";
+import { correctQuery } from "./fuzzy";
+import { recommend } from "./similarity";
+import type { FacetData, HomeData, HomeRow, Paginated, SearchResult, TitleCard } from "@/types/catalog";
 import { peekMeta } from "@/server/tmdb/tmdb";
 import { getStore, normalizeText, toCards, type IndexedTitle } from "./store";
 
@@ -75,6 +78,18 @@ export async function getHome(): Promise<HomeData> {
     { key: "documentary", title: "Documentaries", href: "/browse?section=documentary", source: section("documentary").sort(byRecent) },
   ];
 
+  // Themed shelves, interleaved after the first few rows.
+  const themed = ["superheroes", "monsters", "holidays", "nineties", "k-wave", "heists"]
+    .map((k) => THEME_MAP.get(k)!)
+    .map((th) => ({
+      key: `theme-${th.key}`,
+      title: th.label,
+      href: `/browse?theme=${th.key}`,
+      source: dedupe(all.filter(th.match)).sort(th.sort === "recent" ? byRecent : byYear),
+    }))
+    .filter((r) => r.source.length >= 8);
+  themed.forEach((r, i) => rows.splice(5 + i * 2, 0, r));
+
   const sliced = rows.map((r) => ({ ...r, source: r.source.slice(0, 20) })).filter((r) => r.source.length);
 
   const heroPool = dedupe(
@@ -97,7 +112,11 @@ export async function getHome(): Promise<HomeData> {
       void _s;
       return { ...r, items: rowCards[i] };
     }),
-    sections: store.catalog!.sections,
+    sections: store.catalog!.sections.map((s) => ({
+      ...s,
+      sampleId: all.filter((t) => t.section === s.key && t.kind !== "collection").sort(byRecent)[0]?.id,
+    })),
+    themes: THEMES.map((th) => ({ key: th.key, label: th.label, description: th.description })),
   };
 }
 
@@ -112,6 +131,7 @@ export interface BrowseQuery {
   quality?: string;
   bucket?: string;
   tag?: string;
+  theme?: string;
   sort?: string;
   page?: number;
   limit?: number;
@@ -123,6 +143,8 @@ export async function browse(q: BrowseQuery): Promise<Paginated<TitleCard>> {
 
   if (q.section && SECTION_MAP.has(q.section)) list = list.filter((t) => t.section === q.section);
   if (q.kind) list = list.filter((t) => t.kind === q.kind);
+  const theme = q.theme ? THEME_MAP.get(q.theme) : undefined;
+  if (theme) list = list.filter(theme.match);
   if (q.year) list = list.filter((t) => t.year === Number(q.year));
   if (q.decade) {
     const d = Number(q.decade);
@@ -141,6 +163,7 @@ export async function browse(q: BrowseQuery): Promise<Paginated<TitleCard>> {
     : q.sort === "rank" ? byRank
     : q.sort === "recent" ? byRecent
     : q.section === "imdb-top-250" ? byRank
+    : theme?.sort === "recent" ? byRecent
     : byYear;
   list = [...list].sort(sort);
 
@@ -182,11 +205,26 @@ export async function facets(section?: string, kind?: string): Promise<FacetData
 
 /* --------------------------------------------------------------- search -- */
 
-export async function search(query: string, limit = 60): Promise<TitleCard[]> {
+export async function search(query: string, limit = 60): Promise<SearchResult> {
   const q = normalizeText(query);
-  if (!q) return [];
+  if (!q) return { items: [] };
   const store = await getStore();
+  const first = rank(store, q, limit);
+  if (first.length >= 5) return { items: await toCards(first, 2000) };
 
+  // Few hits: try a spelling-corrected query too.
+  const corrected = correctQuery(store, q);
+  if (corrected) {
+    const second = rank(store, corrected, limit);
+    if (second.length > first.length) {
+      const merged = dedupe([...second, ...first]).slice(0, limit);
+      return { items: await toCards(merged, 2000), didYouMean: corrected };
+    }
+  }
+  return { items: await toCards(first, 2000) };
+}
+
+function rank(store: Awaited<ReturnType<typeof getStore>>, q: string, limit: number): IndexedTitle[] {
   const yearMatch = q.match(/\b(19|20)\d{2}\b/);
   const year = yearMatch ? Number(yearMatch[0]) : undefined;
   const text = year ? q.replace(yearMatch![0], "").trim() : q;
@@ -199,10 +237,12 @@ export async function search(query: string, limit = 60): Promise<TitleCard[]> {
     let score = 0;
     if (!text) score = 10;
     else if (t.search === text) score = 100;
-    else if (t.search.startsWith(text)) score = 80;
+    else if (t.search.startsWith(text) || t.search.replace(/^the /, "") === text) score = t.search.replace(/^the /, "") === text ? 95 : 80;
+    else if (t.search.replace(/^the /, "").startsWith(text)) score = 75;
     else if (hay.includes(` ${text}`) || hay.startsWith(text)) score = 60;
     else if (hay.includes(text)) score = 40;
     else if (tokens.length > 1 && tokens.every((tok) => hay.includes(tok))) score = 30;
+    else if (text.length >= 4 && hay.replace(/ /g, "").includes(text.replace(/ /g, ""))) score = 25;
     if (!score) continue;
     if (year) {
       if (t.year !== year) continue;
@@ -212,8 +252,7 @@ export async function search(query: string, limit = 60): Promise<TitleCard[]> {
     scored.push({ t, score });
   }
   scored.sort((a, b) => b.score - a.score);
-  const top = dedupe(scored.map((s) => s.t)).slice(0, limit);
-  return toCards(top, 2000);
+  return dedupe(scored.map((s) => s.t)).slice(0, limit);
 }
 
 /** Other copies of the same movie in other sections (4K, Dual Audio...). */
@@ -222,4 +261,29 @@ export async function versionsOf(id: string) {
   const t = store.byId.get(id);
   if (!t) return [];
   return (store.groups.get(t.groupKey) ?? []).filter((v) => v.id !== id);
+}
+
+/* ------------------------------------------------------------ new & hot -- */
+
+/** Titles added or updated on the server in the last `days` days, newest first. */
+export async function newArrivals(days = 14, kind?: string, limit = 240) {
+  const store = await getStore();
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  let list = store.titles.filter((t) => (t.updatedAt ?? "") >= since);
+  if (kind) list = list.filter((t) => t.kind === kind);
+  list = dedupe(list).sort(byRecent).slice(0, limit);
+  return toCards(list, 1500);
+}
+
+/* ------------------------------------------------------------ for you ---- */
+
+export async function forYou(watched: string[], saved: string[]) {
+  const store = await getStore();
+  const recs = recommend(store, watched.slice(0, 40), saved.slice(0, 40));
+  return {
+    picks: await toCards(recs.picks, 1500),
+    because: await Promise.all(
+      recs.because.map(async (b) => ({ sourceId: b.source.id, sourceName: b.source.name, items: await toCards(b.items, 1500) })),
+    ),
+  };
 }

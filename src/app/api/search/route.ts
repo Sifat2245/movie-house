@@ -5,7 +5,7 @@ import { jsonError } from "@/server/http";
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") ?? "";
   try {
-    return Response.json({ query: q, items: await search(q.slice(0, 100)) });
+    return Response.json({ query: q, ...(await search(q.slice(0, 100))) });
   } catch (err) {
     return jsonError(err);
   }

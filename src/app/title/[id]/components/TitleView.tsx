@@ -5,6 +5,9 @@ import TitleHero from "./TitleHero";
 import EpisodeBrowser from "./EpisodeBrowser";
 import FileList from "./FileList";
 import Versions from "./Versions";
+import ScreenshotStrip from "./ScreenshotStrip";
+import FrameImage from "@/components/shared/FrameImage";
+import { titleFrameUrl } from "@/services/catalog.service";
 import TitleSkeleton from "./TitleSkeleton";
 import ContentRow from "@/components/shared/ContentRow";
 import EmptyState from "@/components/common/EmptyState";
@@ -33,12 +36,21 @@ export default function TitleView({ id }: { id: string }) {
   }
 
   const hasSeasons = data.seasons.length > 0;
+  const feature =
+    data.title.kind === "movie"
+      ? [...data.files].sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0]
+      : (data.seasons[0]?.files[0] ?? data.files[0]);
 
   return (
-    <div>
+    <div className="relative">
+      {/* Ambient light spilling from the screen onto the page */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[55vh] h-[90vh] overflow-hidden opacity-40 blur-[90px] saturate-150">
+        <FrameImage src={titleFrameUrl(data.title.id, 0.3, 320)} className="size-full scale-125 object-cover" />
+      </div>
       <TitleHero detail={data} />
       <div className="relative z-10 space-y-12 px-4 sm:px-8 lg:px-14">
         {data.versions.length > 0 && <Versions versions={data.versions} />}
+        {feature && <ScreenshotStrip file={feature} heading={data.title.kind === "movie" ? "Screenshots" : "From the first episode"} />}
         {hasSeasons && <EpisodeBrowser detail={data} />}
         {data.files.length > (hasSeasons ? 0 : 1) && (
           <FileList detail={data} heading={hasSeasons ? "Extras" : data.title.kind === "collection" ? "In this collection" : "Files"} />

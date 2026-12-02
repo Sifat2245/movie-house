@@ -7,10 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LuMenu, LuSearch, LuX } from "react-icons/lu";
 import Logo from "./Logo";
 import SearchOverlay from "./SearchOverlay";
+import NotificationBell from "./NotificationBell";
 import { cn } from "@/utils/cn";
 
 const LINKS = [
   { href: "/", label: "Home", match: (p: string, q: URLSearchParams) => p === "/" && !q.size },
+  { href: "/new", label: "New & Hot", match: (p: string) => p === "/new" },
   { href: "/browse?kind=movie", label: "Movies", match: (p: string, q: URLSearchParams) => p === "/browse" && q.get("kind") === "movie" },
   { href: "/browse?kind=series", label: "Series", match: (p: string, q: URLSearchParams) => p === "/browse" && q.get("kind") === "series" },
   { href: "/browse", label: "Browse", match: (p: string, q: URLSearchParams) => p === "/browse" && !q.get("kind") },
@@ -102,6 +104,7 @@ export default function Navbar() {
               <span className="hidden sm:inline">Search titles</span>
               <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-cream/60 sm:inline">/</kbd>
             </button>
+            <NotificationBell />
             <button
               className="grid size-9 place-items-center rounded-full text-cream/80 hover:bg-white/10 md:hidden"
               onClick={() => setMenuOpen((v) => !v)}

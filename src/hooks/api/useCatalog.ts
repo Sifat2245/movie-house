@@ -10,6 +10,10 @@ export const catalogKeys = {
   search: (q: string) => ["search", q] as const,
   title: (id: string) => ["title", id] as const,
   status: ["catalog-status"] as const,
+  newArrivals: (days: number, kind?: string) => ["new", days, kind] as const,
+  forYou: (watched: string[], saved: string[]) => ["for-you", watched, saved] as const,
+  follow: (ids: string[]) => ["follow-check", ids] as const,
+  probe: (url: string) => ["probe", url] as const,
 };
 
 export const useHome = () =>
@@ -57,3 +61,38 @@ export const useRefreshCatalog = () => {
     onSuccess: () => qc.invalidateQueries(),
   });
 };
+
+export const useNewArrivals = (days = 14, kind?: string) =>
+  useQuery({
+    queryKey: catalogKeys.newArrivals(days, kind),
+    queryFn: () => catalogService.newArrivals(days, kind),
+    staleTime: 5 * 60_000,
+  });
+
+export const useForYou = (watched: string[], saved: string[]) =>
+  useQuery({
+    queryKey: catalogKeys.forYou(watched, saved),
+    queryFn: () => catalogService.forYou(watched, saved),
+    enabled: watched.length + saved.length > 0,
+    staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+export const useFollowCheck = (ids: string[]) =>
+  useQuery({
+    queryKey: catalogKeys.follow(ids),
+    queryFn: () => catalogService.followCheck(ids),
+    enabled: ids.length > 0,
+    refetchInterval: 15 * 60_000,
+    refetchIntervalInBackground: true,
+    staleTime: 5 * 60_000,
+  });
+
+export const useProbe = (url?: string) =>
+  useQuery({
+    queryKey: catalogKeys.probe(url ?? ""),
+    queryFn: () => catalogService.probe(url!),
+    enabled: Boolean(url),
+    staleTime: Infinity,
+    retry: 0,
+  });

@@ -12,6 +12,7 @@ import { displayName, formatBytes, kindLabel, sectionLabel, timeAgo } from "@/ut
 import { prettyBucket } from "@/utils/parse-name";
 import { cn } from "@/utils/cn";
 import CopyLinkButton from "@/components/shared/CopyLinkButton";
+import FollowButton from "./FollowButton";
 
 const rise = {
   hidden: { opacity: 0, y: 20 },
@@ -114,6 +115,7 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
             >
               My List
             </Button>
+            {t.kind === "series" && <FollowButton title={t} />}
             {allFiles.length > 0 && (
               <>
                 <a

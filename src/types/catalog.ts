@@ -66,6 +66,29 @@ export interface SectionSummary {
   kind: ContentKind;
   description: string;
   count: number;
+  sampleId?: string;
+}
+
+export interface ThemeSummary {
+  key: string;
+  label: string;
+  description: string;
+}
+
+export interface SearchResult {
+  items: TitleCard[];
+  didYouMean?: string;
+}
+
+export interface ForYouData {
+  picks: TitleCard[];
+  because: { sourceId: string; sourceName: string; items: TitleCard[] }[];
+}
+
+export interface FollowStatus {
+  count: number;
+  latestKey?: string;
+  latestLabel?: string;
 }
 
 export interface Catalog {
@@ -125,6 +148,7 @@ export interface HomeData {
   hero: TitleCard[];
   rows: HomeRow[];
   sections: SectionSummary[];
+  themes: ThemeSummary[];
 }
 
 export interface Paginated<T> {
@@ -139,4 +163,14 @@ export interface FacetData {
   qualities: string[];
   genres: string[];
   buckets: string[];
+}
+
+export interface ProbeInfo {
+  duration: number;
+  container: string;
+  video?: { codec: string; profile?: string; width: number; height: number; pixFmt?: string };
+  audio: { index: number; codec: string; channels: number; language?: string; title?: string }[];
+  subtitles: { index: number; codec: string; language?: string; title?: string }[];
+  /** True when the browser can play the file as-is; otherwise the server converts it. */
+  browserSafe: boolean;
 }

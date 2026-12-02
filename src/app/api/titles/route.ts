@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
         quality: get("quality"),
         bucket: get("bucket"),
         tag: get("tag"),
+        theme: get("theme"),
         sort: get("sort"),
         page: Number(get("page") ?? 1),
         limit: Number(get("limit") ?? 40),

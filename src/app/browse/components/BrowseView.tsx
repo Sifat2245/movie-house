@@ -10,7 +10,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { useInfiniteTitles } from "@/hooks/api/useCatalog";
 import type { BrowseParams } from "@/services/catalog.service";
 
-export const FILTER_KEYS = ["section", "kind", "year", "decade", "genre", "quality", "bucket", "tag", "sort"] as const;
+export const FILTER_KEYS = ["section", "kind", "year", "decade", "genre", "quality", "bucket", "tag", "theme", "sort"] as const;
 
 export default function BrowseView() {
   const sp = useSearchParams();

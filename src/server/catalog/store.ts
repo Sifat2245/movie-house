@@ -23,6 +23,8 @@ interface StoreState {
   titles: IndexedTitle[];
   byId: Map<string, IndexedTitle>;
   groups: Map<string, IndexedTitle[]>;
+  /** word → indexes into `titles`, for franchise matching and typo correction */
+  tokens: Map<string, number[]>;
   building: Promise<void> | null;
   progress: CrawlProgress;
   initialized: Promise<void> | null;
@@ -34,6 +36,7 @@ const state: StoreState = (g.__catalogStore ??= {
   titles: [],
   byId: new Map(),
   groups: new Map(),
+  tokens: new Map(),
   building: null,
   progress: { done: 0, total: 0 },
   initialized: null,
@@ -63,6 +66,16 @@ function index(catalog: Catalog) {
     if (list) list.push(t);
     else groups.set(t.groupKey, [t]);
   }
+  const tokens = new Map<string, number[]>();
+  titles.forEach((t, i) => {
+    for (const w of new Set(t.search.split(" "))) {
+      if (!w) continue;
+      const list = tokens.get(w);
+      if (list) list.push(i);
+      else tokens.set(w, [i]);
+    }
+  });
+  state.tokens = tokens;
   state.catalog = catalog;
   state.titles = titles;
   state.byId = new Map(titles.map((t) => [t.id, t]));
@@ -104,6 +117,8 @@ async function init() {
 /** The live index. Builds it on first use; refreshes it in the background when stale. */
 export async function getStore() {
   await init();
+  // After a code reload the old in-memory state may predate newer indexes.
+  if (state.catalog && !state.tokens?.size) index(state.catalog);
   if (!state.catalog) {
     await rebuild();
   } else if (Date.now() - new Date(state.catalog.generatedAt).getTime() > TTL_MS) {

@@ -14,7 +14,7 @@ interface Props {
   items: TitleCardData[];
   variant?: "poster" | "wide" | "ranked";
   /** Optional per-item extras (progress bars, captions). */
-  extras?: (t: TitleCardData) => { progress?: number; caption?: string; key?: string };
+  extras?: (t: TitleCardData) => { progress?: number; caption?: string; badge?: string; key?: string };
   action?: ReactNode;
 }
 
@@ -49,7 +49,8 @@ export default function ContentRow({ title, href, items, variant = "poster", ext
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="mb-3 flex items-end justify-between gap-4 px-4 sm:px-8 lg:px-14">
-        <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide sm:text-[1.7rem]">
+        <h2 className="flex items-center gap-3 font-display text-2xl font-extrabold uppercase tracking-wide sm:text-[1.7rem]">
+          <span aria-hidden className="hidden h-5 w-1.5 rounded-sm bg-gold sm:block" />
           {href ? (
             <Link href={href} className="group/h inline-flex items-center gap-1 hover:text-gold">
               {title}
@@ -83,6 +84,7 @@ export default function ContentRow({ title, href, items, variant = "poster", ext
                   rank={variant === "ranked" ? i + 1 : undefined}
                   progress={extra?.progress}
                   caption={extra?.caption}
+                  badge={extra?.badge}
                   priority={i < 6}
                 />
               </div>

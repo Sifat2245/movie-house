@@ -22,7 +22,7 @@ export default function FilterBar({ params }: { params: BrowseParams }) {
   const years = (data?.years ?? []).filter((y) => !params.decade || (y >= Number(params.decade) && y < Number(params.decade) + 10));
   const sorts = params.section === "imdb-top-250" ? [{ value: "rank", label: "IMDb rank" }, ...SORTS] : SORTS;
 
-  const active = (["year", "decade", "genre", "quality", "bucket", "tag"] as const).filter((k) => params[k]);
+  const active = (["year", "decade", "genre", "quality", "bucket", "tag", "theme"] as const).filter((k) => params[k]);
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -34,19 +34,35 @@ Artwork is fetched in the background (newest titles first) and cached in
 
 ## Features
 
-- Home: rotating hero, Continue Watching, Recently Added, New releases,
-  IMDb Top 250 (ranked), per-language rows, category tiles
-- Browse: 16 libraries, filter by language, decade, year, genre, quality,
-  dual audio; sort by release, recently added, rating, A–Z; infinite scroll
-- Instant search (`/` or `Ctrl+K` anywhere), with year matching ("dune 2021")
-- Title pages: seasons and episodes, collections in watch order, other
-  versions (4K, Dual Audio), "More like this"
-- Player: resume where you left off, next-episode countdown, episode drawer,
-  subtitles (SRT converted on the fly), speed, keyboard shortcuts
-  (space/k, j/l, arrows, f, m, c, n)
-- Files the browser can't decode (MKV, HEVC): one click to open in VLC via
-  an `.m3u` playlist, download, or copy the direct link
-- My List and watch history, stored in the browser
+**Watching**
+- Real screenshots taken from the video files with ffmpeg (no API key needed): frame-based
+  posters, hero backdrops, episode thumbnails, a filmstrip gallery with lightbox, and a
+  short frame "preview" when you hover a card. Cached in `data/frames/`.
+- Plays straight from the FTP server when the browser can; otherwise the server converts
+  on the fly (MKV/AVI, AC3/DTS audio, or a decode error) and seeking still works
+- Audio track and version switching (4K / Dual Audio / other copies of the same title)
+- Skip intro: learns where each show's intro ends after you skip it once; optional auto-skip
+- Subtitles: server .srt files, or load your own from disk; timing offset and size controls
+- Watch party: shared link (uses your LAN address), synced play/pause/seek, member list, chat
+- Cast to TV (Chromecast, via the browser), picture-in-picture, resume, next-episode countdown
+- Download a whole season or collection: copy links, links.txt for IDM/JDownloader, or aria2 command
+
+**Finding things**
+- New & Hot: everything uploaded in the last 30 days, laid out day by day
+- Follow a series and get told about new episodes (bell in the navbar, optional desktop alerts)
+- Top Picks for You and "Because you watched…", from this browser's history and My List
+- Franchise-aware "More like this" (sequels, prequels, spin-offs)
+- Themed shelves: Capes & Cowls, Things That Go Bump, Holiday Season, 90s Rewind, and more
+- Typo-tolerant search ("intersteller" finds Interstellar) with "Showing results for…"
+- Browse: 16 libraries, filter by language, decade, year, quality, audio, theme
+- TV-remote mode: arrow keys move between cards, Enter opens, Backspace goes back
+
+**Look and feel**
+- Film-leader countdown on first open, "Now Showing" marquee with chasing bulbs,
+  letterbox reveals, projector light in the hero, 3D tilt and sheen on cards,
+  sprocket-hole filmstrips, a marquee ticker of new arrivals
+
+Posters, synopses, cast and genres from TMDB are optional; add `TMDB_API_KEY` when you have one.
 
 ## Structure
 
