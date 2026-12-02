@@ -1,0 +1,38 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { SECTIONS } from "@/config/sections";
+import type { BrowseParams } from "@/services/catalog.service";
+import { useFilterNav } from "./useFilterNav";
+import { cn } from "@/utils/cn";
+
+export default function SectionChips({ params }: { params: BrowseParams }) {
+  const nav = useFilterNav();
+  const sections = SECTIONS.filter((s) =>
+    params.kind === "movie" ? s.kind !== "series" : params.kind === "series" ? s.kind === "series" : true,
+  );
+
+  const chip = (key: string | undefined, label: string) => {
+    const active = params.section === key;
+    return (
+      <button
+        key={key ?? "all"}
+        onClick={() => nav({ section: key, bucket: undefined, genre: undefined })}
+        className={cn(
+          "relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+          active ? "text-ink" : "bg-white/6 text-cream/75 ring-1 ring-inset ring-white/10 hover:bg-white/12 hover:text-cream",
+        )}
+      >
+        {active && <motion.span layoutId="section-chip" className="absolute inset-0 rounded-full bg-cream" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+        <span className="relative">{label}</span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      {chip(undefined, "All")}
+      {sections.map((s) => chip(s.key, s.label))}
+    </div>
+  );
+}

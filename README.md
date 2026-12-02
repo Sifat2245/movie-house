@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ReelHouse
 
-## Getting Started
+A Netflix-style front end for the FTPBD (BDIX) media server. It crawls the
+h5ai directory listings on `server2…server5.ftpbd.net`, turns ~33,000 folders
+into a searchable catalog of movies, series and collections, and streams the
+files straight from the ISP server in a custom player.
 
-First, run the development server:
+> The FTP server is only reachable from inside the ISP's network, so run this
+> app on a machine connected through that ISP.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On first start the server crawls the FTP index (about 10 seconds) and saves
+it to `data/catalog.json`. It re-crawls in the background every 30 minutes
+(`CATALOG_TTL_MINUTES`). To rebuild by hand: `npm run scrape`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Posters and synopses (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Without a key every title gets a generated poster in its own colors. For real
+artwork, ratings, synopses and the genre filter, copy `.env.example` to
+`.env.local` and set a free TMDB key:
 
-## Learn More
+```bash
+TMDB_API_KEY=your_v3_key
+```
 
-To learn more about Next.js, take a look at the following resources:
+Artwork is fetched in the background (newest titles first) and cached in
+`data/tmdb-cache.json`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Home: rotating hero, Continue Watching, Recently Added, New releases,
+  IMDb Top 250 (ranked), per-language rows, category tiles
+- Browse: 16 libraries, filter by language, decade, year, genre, quality,
+  dual audio; sort by release, recently added, rating, A–Z; infinite scroll
+- Instant search (`/` or `Ctrl+K` anywhere), with year matching ("dune 2021")
+- Title pages: seasons and episodes, collections in watch order, other
+  versions (4K, Dual Audio), "More like this"
+- Player: resume where you left off, next-episode countdown, episode drawer,
+  subtitles (SRT converted on the fly), speed, keyboard shortcuts
+  (space/k, j/l, arrows, f, m, c, n)
+- Files the browser can't decode (MKV, HEVC): one click to open in VLC via
+  an `.m3u` playlist, download, or copy the direct link
+- My List and watch history, stored in the browser
 
-## Deploy on Vercel
+## Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each route keeps its own `page.tsx` and a `components/` folder; shared code
+sits beside `app/`, like the whistleworks frontend.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├─ app/
+│  ├─ (home)/page.tsx + components/      Home
+│  ├─ browse/page.tsx + components/      Browse + filters
+│  ├─ search/page.tsx + components/
+│  ├─ title/[id]/page.tsx + components/  Detail, episodes
+│  ├─ watch/[id]/page.tsx + components/  Video player
+│  ├─ my-list/page.tsx + components/
+│  └─ api/                               Route handlers (home, titles, search,
+│                                        facets, title, subtitle, playlist, catalog)
+├─ components/
+│  ├─ shared/      Navbar, SearchOverlay, Poster, TitleCard, ContentRow, TitleGrid…
+│  └─ common/      Button, Badge, Skeletons, EmptyState
+├─ services/       catalog.service.ts (axios calls to /api)
+├─ hooks/          useMyList, useWatchHistory, useDebounce, api/useCatalog (React Query)
+├─ providers/      QueryProvider
+├─ server/         Server-only: ftp/ (h5ai crawler), catalog/ (store, queries,
+│                  detail), tmdb/
+├─ config/         sections.ts (which FTP folders to index, and how deep)
+├─ types/
+└─ utils/          parse-name (folder name → title/year/quality), format, artwork
+```
+
+To add or remove a library, edit `src/config/sections.ts`.
