@@ -38,7 +38,7 @@ export default function ContentRow({ title, href, items, variant = "poster", ext
   if (!items.length) return null;
 
   const itemWidth =
-    variant === "wide" ? "w-64 sm:w-80" : variant === "ranked" ? "w-48 sm:w-56" : "w-36 sm:w-44 lg:w-48";
+    variant === "wide" ? "w-64 sm:w-80" : "w-36 sm:w-44 lg:w-48";
 
   return (
     <motion.section

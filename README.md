@@ -1,4 +1,4 @@
-# ReelHouse
+# Movie House
 
 A Netflix-style front end for the FTPBD (BDIX) media server. It crawls the
 h5ai directory listings on `server2…server5.ftpbd.net`, turns ~33,000 folders
@@ -62,7 +62,7 @@ Artwork is fetched in the background (newest titles first) and cached in
   letterbox reveals, projector light in the hero, 3D tilt and sheen on cards,
   sprocket-hole filmstrips, a marquee ticker of new arrivals
 
-Posters, synopses, cast and genres from TMDB are optional; add `TMDB_API_KEY` when you have one.
+**TMDB (enabled via `.env.local`)**: posters, logos, synopses, ratings, genres, cast and crew, actor pages, trailers, episode titles/stills, Trending This Week, Critically Acclaimed and Hidden Gems rows, and people in search. Without keys everything falls back to frames from the files.
 
 ## Structure
 

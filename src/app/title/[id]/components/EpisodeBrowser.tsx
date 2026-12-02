@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { TitleDetailResponse } from "@/services/catalog.service";
+import type { TmdbEpisode } from "@/types/catalog";
 import EpisodeRow from "./EpisodeRow";
 import DownloadMenu from "./DownloadMenu";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { cn } from "@/utils/cn";
 
-export default function EpisodeBrowser({ detail }: { detail: TitleDetailResponse }) {
+export default function EpisodeBrowser({ detail, episodes }: { detail: TitleDetailResponse; episodes?: Record<string, TmdbEpisode> }) {
   const { lastFor } = useWatchHistory();
   const last = lastFor(detail.title.id);
   const lastSeason = last ? detail.seasons.findIndex((s) => s.files.some((f) => f.key === last.fileKey)) : -1;
@@ -56,7 +57,14 @@ export default function EpisodeBrowser({ detail }: { detail: TitleDetailResponse
           className="divide-y divide-line overflow-hidden rounded-xl bg-surface/60 ring-1 ring-white/5"
         >
           {season.files.map((f, i) => (
-            <EpisodeRow key={f.key} titleId={detail.title.id} file={f} index={i + 1} title={detail.title} />
+            <EpisodeRow
+              key={f.key}
+              titleId={detail.title.id}
+              file={f}
+              index={i + 1}
+              title={detail.title}
+              info={episodes?.[`${f.season ?? season.number ?? 1}:${f.episode ?? i + 1}`]}
+            />
           ))}
         </motion.ol>
       </AnimatePresence>

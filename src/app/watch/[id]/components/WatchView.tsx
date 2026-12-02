@@ -48,7 +48,7 @@ export default function WatchView({ id }: { id: string }) {
   useEffect(() => {
     if (data && current) {
       const ep = current.season ? ` S${current.season}E${current.episode ?? ""}` : "";
-      document.title = `${displayName(data.title)}${ep} · ReelHouse`;
+      document.title = `${displayName(data.title)}${ep} · Movie House`;
     }
   }, [data, current]);
 

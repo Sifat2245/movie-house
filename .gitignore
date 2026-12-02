@@ -42,3 +42,4 @@ next-env.d.ts
 
 # scraped catalog and TMDB cache
 /data
+!.env.example

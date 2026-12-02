@@ -8,6 +8,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { useSearch } from "@/hooks/api/useCatalog";
 import { useDebounce } from "@/hooks/useDebounce";
 import KindTabs, { type KindFilter } from "./KindTabs";
+import PersonAvatar from "@/components/shared/PersonAvatar";
 
 export default function SearchView() {
   const sp = useSearchParams();
@@ -56,6 +57,16 @@ export default function SearchView() {
         <p className="mt-4 text-muted">
           Showing results for <button onClick={() => setQ(result.didYouMean!)} className="font-semibold text-gold underline-offset-4 hover:underline">{result.didYouMean}</button>
         </p>
+      )}
+      {debounced && (result?.people?.length ?? 0) > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-faint">People</h2>
+          <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+            {result!.people!.map((p) => (
+              <PersonAvatar key={p.id} id={p.id} name={p.name} photo={p.photo} subtitle={p.knownTitles.slice(0, 2).join(", ")} />
+            ))}
+          </div>
+        </section>
       )}
       {debounced && data.length > 0 && <KindTabs value={kind} onChange={setKind} counts={counts} />}
 

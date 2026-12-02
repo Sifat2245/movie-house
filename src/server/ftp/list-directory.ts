@@ -46,7 +46,7 @@ export async function listDirectory(url: string, timeoutMs = 45_000): Promise<Di
   const base = assertAllowedUrl(url);
   const res = await fetch(base, {
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { "User-Agent": "ReelHouse-Indexer/1.0" },
+    headers: { "User-Agent": "MovieHouse-Indexer/1.0" },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);

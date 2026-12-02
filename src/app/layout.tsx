@@ -4,7 +4,7 @@ import "./globals.css";
 import QueryProvider from "@/providers/QueryProvider";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
-import IntroLeader from "@/components/shared/IntroLeader";
+import IntroSplash from "@/components/shared/IntroSplash";
 import SpatialNavProvider from "@/providers/SpatialNavProvider";
 
 const body = Manrope({ variable: "--font-body", subsets: ["latin"] });
@@ -16,7 +16,7 @@ const display = Big_Shoulders({
 });
 
 export const metadata: Metadata = {
-  title: { default: "ReelHouse", template: "%s · ReelHouse" },
+  title: { default: "Movie House", template: "%s · Movie House" },
   description: "Every movie and series on your ISP's FTP server, in one place.",
 };
 
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="grain flex min-h-dvh flex-col">
         <QueryProvider>
           <SpatialNavProvider>
-            <IntroLeader />
+            <IntroSplash />
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />

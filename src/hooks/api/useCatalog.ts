@@ -14,6 +14,8 @@ export const catalogKeys = {
   forYou: (watched: string[], saved: string[]) => ["for-you", watched, saved] as const,
   follow: (ids: string[]) => ["follow-check", ids] as const,
   probe: (url: string) => ["probe", url] as const,
+  extras: (id: string) => ["extras", id] as const,
+  person: (id: number) => ["person", id] as const,
 };
 
 export const useHome = () =>
@@ -96,3 +98,15 @@ export const useProbe = (url?: string) =>
     staleTime: Infinity,
     retry: 0,
   });
+
+export const useTitleExtras = (id?: string) =>
+  useQuery({
+    queryKey: catalogKeys.extras(id ?? ""),
+    queryFn: () => catalogService.extras(id!),
+    enabled: Boolean(id),
+    staleTime: 60 * 60_000,
+    retry: 0,
+  });
+
+export const usePerson = (id: number) =>
+  useQuery({ queryKey: catalogKeys.person(id), queryFn: () => catalogService.person(id), staleTime: 60 * 60_000 });

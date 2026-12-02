@@ -7,7 +7,7 @@ import CategoryTiles from "./components/CategoryTiles";
 import HomeError from "./components/HomeError";
 import ForYouRows from "./components/ForYouRows";
 import FollowingRow from "./components/FollowingRow";
-import NowShowingTicker from "./components/NowShowingTicker";
+import TrendingShowcase from "./components/TrendingShowcase";
 import ContentRow from "@/components/shared/ContentRow";
 import { RowSkeleton } from "@/components/common/Skeletons";
 import { useHome } from "@/hooks/api/useCatalog";
@@ -24,7 +24,8 @@ export default function HomePage() {
 
   if (isError) return <HomeError onRetry={() => refetch()} />;
 
-  const [first, second, ...rest] = data?.rows ?? [];
+  const trending = data?.rows.find((r) => r.key === "trending");
+  const [first, second, ...rest] = (data?.rows ?? []).filter((r) => r.key !== "trending");
 
   return (
     <div className="pb-8">
@@ -41,8 +42,8 @@ export default function HomePage() {
         ) : (
           <>
             <FollowingRow />
+            {trending && trending.items.length >= 5 && <TrendingShowcase items={trending.items} />}
             {first && <ContentRow {...rowProps(first)} />}
-            {first && <NowShowingTicker items={first.items} />}
             <ForYouRows />
             {second && <ContentRow {...rowProps(second)} />}
             <MyListRow />

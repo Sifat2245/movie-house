@@ -6,7 +6,9 @@ import type {
   ForYouData,
   HomeData,
   Paginated,
+  PersonPage,
   ProbeInfo,
+  TitleExtras,
   SearchResult,
   TitleCard,
   TitleDetail,
@@ -48,6 +50,8 @@ export const catalogService = {
     api.post<ForYouData>("/for-you", { watched, saved }).then((r) => r.data),
   followCheck: (ids: string[]) =>
     api.post<Record<string, FollowStatus>>("/follow/check", { ids }).then((r) => r.data),
+  extras: (id: string) => api.get<TitleExtras>(`/title/${id}/extras`).then((r) => r.data),
+  person: (id: number) => api.get<PersonPage>(`/person/${id}`).then((r) => r.data),
   probe: (url: string) => api.get<ProbeInfo>("/probe", { params: { url }, timeout: 30_000 }).then((r) => r.data),
 };
 

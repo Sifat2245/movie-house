@@ -2,6 +2,7 @@ import { SECTIONS, SECTION_MAP } from "@/config/sections";
 import { THEMES, THEME_MAP } from "@/config/themes";
 import { correctQuery } from "./fuzzy";
 import { recommend } from "./similarity";
+import { trendingOnServer } from "./tmdb-index";
 import type { FacetData, HomeData, HomeRow, Paginated, SearchResult, TitleCard } from "@/types/catalog";
 import { peekMeta } from "@/server/tmdb/tmdb";
 import { getStore, normalizeText, toCards, type IndexedTitle } from "./store";
@@ -77,6 +78,17 @@ export async function getHome(): Promise<HomeData> {
     { key: "4k", title: "Made for 4K", href: "/browse?section=4k", variant: "wide", source: section("4k").sort(byYear) },
     { key: "documentary", title: "Documentaries", href: "/browse?section=documentary", source: section("documentary").sort(byRecent) },
   ];
+
+  // TMDB-powered rows (only once enough titles have ratings).
+  const rated = dedupe(all.filter((t) => t.kind !== "collection" && peekMeta(t)?.rating));
+  const acclaimed = rated.filter((t) => (peekMeta(t)!.rating ?? 0) >= 7.9 && (peekMeta(t)!.votes ?? 0) >= 1500).sort(byRating);
+  const gems = rated
+    .filter((t) => (peekMeta(t)!.rating ?? 0) >= 7.2 && (peekMeta(t)!.votes ?? 0) >= 40 && (peekMeta(t)!.votes ?? 0) <= 900 && (t.year ?? 0) >= 2005)
+    .sort(byRating);
+  const trending = await trendingOnServer(20);
+  if (trending.length >= 6) rows.splice(0, 0, { key: "trending", title: "Trending This Week", variant: "ranked", source: trending.slice(0, 10) });
+  if (acclaimed.length >= 8) rows.splice(4, 0, { key: "acclaimed", title: "Critically Acclaimed", href: "/browse?sort=rating", source: acclaimed });
+  if (gems.length >= 8) rows.splice(7, 0, { key: "gems", title: "Hidden Gems", source: gems });
 
   // Themed shelves, interleaved after the first few rows.
   const themed = ["superheroes", "monsters", "holidays", "nineties", "k-wave", "heists"]

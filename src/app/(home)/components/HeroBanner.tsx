@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { LuInfo, LuPlay, LuStar } from "react-icons/lu";
+import Image from "next/image";
+import { LuClapperboard, LuInfo, LuPlay, LuStar } from "react-icons/lu";
+import TrailerModal from "@/components/shared/TrailerModal";
+import { Button } from "@/components/common/Button";
+import { useTitleExtras } from "@/hooks/api/useCatalog";
 import type { TitleCard } from "@/types/catalog";
 import { Backdrop } from "@/components/shared/Poster";
-import FrameImage from "@/components/shared/FrameImage";
-import MarqueeSign from "@/components/shared/MarqueeSign";
 import { LinkButton } from "@/components/common/Button";
 import Badge from "@/components/common/Badge";
-import { titleFrameUrl } from "@/services/catalog.service";
 import { displayName, kindLabel, sectionLabel, timeAgo } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
@@ -20,12 +21,14 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
   const [paused, setPaused] = useState(false);
   const section = useRef<HTMLElement>(null);
   const current = items[index % Math.max(items.length, 1)];
+  const { data: extras } = useTitleExtras(current?.id);
+  const [trailer, setTrailer] = useState<string | null>(null);
 
   useEffect(() => {
-    if (items.length < 2 || paused) return;
+    if (items.length < 2 || paused || trailer) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % items.length), INTERVAL);
     return () => clearTimeout(t);
-  }, [index, items.length, paused]);
+  }, [index, items.length, paused, trailer]);
 
   const onMove = (e: React.MouseEvent) => {
     const r = section.current!.getBoundingClientRect();
@@ -50,6 +53,7 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
       ref={section}
       className="projector-light relative min-h-[max(86vh,620px)] w-full overflow-hidden"
       onMouseEnter={() => setPaused(true)}
+      data-trailer-open={trailer ? "" : undefined}
       onMouseLeave={() => setPaused(false)}
       onMouseMove={onMove}
     >
@@ -79,10 +83,6 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,transparent_40%,rgb(0_0_0/0.55)_100%)]" />
       <div className="pointer-events-none absolute inset-0" style={{ background: "inherit" }} />
 
-      {/* Letterbox bars open on first paint */}
-      <motion.div className="absolute inset-x-0 top-0 z-20 bg-black" initial={{ height: "14vh" }} animate={{ height: 0 }} transition={{ duration: 1.3, delay: 0.2, ease: [0.7, 0, 0.2, 1] }} />
-      <motion.div className="absolute inset-x-0 bottom-0 z-20 bg-black" initial={{ height: "14vh" }} animate={{ height: 0 }} transition={{ duration: 1.3, delay: 0.2, ease: [0.7, 0, 0.2, 1] }} />
-
       <div className="relative flex min-h-[max(86vh,620px)] items-end px-4 pb-44 pt-28 sm:px-8 sm:pb-52 lg:px-14">
         <AnimatePresence mode="wait">
           <motion.div
@@ -97,9 +97,11 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
               exit: { opacity: 0, transition: { duration: 0.25 } },
             }}
           >
-            <motion.div variants={item} className="mb-5">
-              <MarqueeSign>Now showing</MarqueeSign>
-            </motion.div>
+            {extras?.details?.logo ? (
+              <motion.h1 variants={item} className="relative h-32 w-full max-w-lg sm:h-44">
+                <Image src={extras.details.logo} alt={name} fill unoptimized priority sizes="512px" className="object-contain object-left-bottom drop-shadow-[0_6px_30px_rgb(0_0_0/0.75)]" />
+              </motion.h1>
+            ) : (
             <motion.h1
               variants={item}
               className={cn(
@@ -109,6 +111,7 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
             >
               {name}
             </motion.h1>
+            )}
             <motion.div variants={item} className="mt-5 flex flex-wrap items-center gap-2.5 text-sm text-cream/85">
               {meta?.rating ? (
                 <span className="flex items-center gap-1 font-bold text-gold">
@@ -131,6 +134,11 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
               <LinkButton href={`/watch/${current.id}`} icon={<LuPlay className="size-5 fill-current" />} className="h-12 px-8 text-base">
                 Play
               </LinkButton>
+              {extras?.details?.trailer && (
+                <Button variant="glass" onClick={() => setTrailer(extras.details!.trailer!.key)} icon={<LuClapperboard className="size-5" />} className="h-12 px-6 text-base">
+                  Trailer
+                </Button>
+              )}
               <LinkButton href={`/title/${current.id}`} variant="glass" icon={<LuInfo className="size-5" />} className="h-12 px-6 text-base">
                 More info
               </LinkButton>
@@ -139,37 +147,7 @@ export default function HeroBanner({ items, loading }: { items: TitleCard[]; loa
         </AnimatePresence>
       </div>
 
-      {items.length > 1 && (
-        <div className="absolute bottom-32 right-4 hidden gap-2 rounded-md bg-black/50 px-2 py-2.5 backdrop-blur-md md:flex sm:bottom-40 lg:right-14">
-          <div aria-hidden className="sprockets absolute inset-x-2 top-0.5 h-[7px] opacity-60" />
-          <div aria-hidden className="sprockets absolute inset-x-2 bottom-0.5 h-[7px] opacity-60" />
-          {items.map((t, i) => {
-            const active = i === index % items.length;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setIndex(i)}
-                aria-label={`Show ${displayName(t)}`}
-                className={cn(
-                  "relative my-1.5 aspect-video w-24 overflow-hidden rounded-sm bg-surface-2 transition-[opacity,transform] duration-300",
-                  active ? "scale-105 opacity-100 ring-2 ring-gold" : "opacity-50 hover:opacity-90",
-                )}
-              >
-                <FrameImage src={titleFrameUrl(t.id, 0.35, 320)} className="absolute inset-0 size-full object-cover" />
-                {active && (
-                  <motion.span
-                    key={`${t.id}-${paused}`}
-                    className="absolute bottom-0 left-0 h-0.5 bg-gold"
-                    initial={{ width: paused ? "100%" : "0%" }}
-                    animate={{ width: "100%" }}
-                    transition={{ duration: paused ? 0 : INTERVAL / 1000, ease: "linear" }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <TrailerModal videoKey={trailer} title={name} onClose={() => setTrailer(null)} />
     </section>
   );
 }

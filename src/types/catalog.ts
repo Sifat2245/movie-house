@@ -78,6 +78,7 @@ export interface ThemeSummary {
 export interface SearchResult {
   items: TitleCard[];
   didYouMean?: string;
+  people?: TmdbPersonSummary[];
 }
 
 export interface ForYouData {
@@ -173,4 +174,84 @@ export interface ProbeInfo {
   subtitles: { index: number; codec: string; language?: string; title?: string }[];
   /** True when the browser can play the file as-is; otherwise the server converts it. */
   browserSafe: boolean;
+}
+
+export interface TmdbCastMember {
+  id: number;
+  name: string;
+  character: string;
+  photo?: string;
+}
+
+export interface TmdbDetails {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  tagline?: string;
+  overview?: string;
+  runtime?: number;
+  genres: string[];
+  rating?: number;
+  votes?: number;
+  certification?: string;
+  status?: string;
+  cast: TmdbCastMember[];
+  crew: { id: number; name: string; job: string }[];
+  trailer?: { key: string; name: string };
+  stills: string[];
+  logo?: string;
+  seasons?: { number: number; name: string; episodes: number }[];
+}
+
+export interface TmdbEpisode {
+  season: number;
+  episode: number;
+  name: string;
+  overview?: string;
+  still?: string;
+  airDate?: string;
+  runtime?: number;
+}
+
+export interface TmdbPersonSummary {
+  id: number;
+  name: string;
+  photo?: string;
+  knownFor?: string;
+  knownTitles: string[];
+}
+
+export interface TmdbPersonCredit {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  year?: number;
+  poster?: string;
+  role?: string;
+}
+
+export interface TmdbPerson {
+  id: number;
+  name: string;
+  photo?: string;
+  biography?: string;
+  knownFor?: string;
+  birthday?: string;
+  placeOfBirth?: string;
+  credits: TmdbPersonCredit[];
+}
+
+/** TMDB extras for a title page, fetched separately so the page never waits on TMDB. */
+export interface TitleExtras {
+  details: TmdbDetails | null;
+  /** "season:episode" → TMDB episode info */
+  episodes: Record<string, TmdbEpisode>;
+}
+
+export interface PersonPage {
+  person: TmdbPerson;
+  /** Credits we have on the server, as playable cards. */
+  available: (TitleCard & { role?: string })[];
+  /** Notable credits that aren't on the server. */
+  missing: TmdbPersonCredit[];
 }

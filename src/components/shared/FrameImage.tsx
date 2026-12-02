@@ -124,7 +124,8 @@ export default function FrameImage({ src, alt = "", className, priority = false,
       alt={alt}
       decoding="async"
       draggable={false}
-      onLoad={() => done(true)}
+      // The server answers "no frame" with a 1×1 placeholder.
+      onLoad={(e) => done(e.currentTarget.naturalWidth > 1)}
       onError={() => current && done(false)}
       className={cn("transition-opacity duration-700 ease-out", ready ? "opacity-100" : "opacity-0", className)}
     />

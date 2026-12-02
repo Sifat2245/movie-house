@@ -60,15 +60,7 @@ export default function TitleCard({ title, variant = "poster", rank, progress, c
   };
 
   return (
-    <div className={cn("group/card relative [perspective:900px]", rank !== undefined && "pl-12", className)}>
-      {rank !== undefined && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-1 bottom-12 font-display text-[6.5rem] font-black leading-[0.75] text-ink [-webkit-text-stroke:2px_rgb(242_181_68/0.9)]"
-        >
-          {rank}
-        </span>
-      )}
+    <div className={cn("group/card relative [perspective:900px]", className)}>
       <motion.div
         style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
         whileHover={{ scale: 1.04, y: -4 }}
@@ -134,6 +126,12 @@ export default function TitleCard({ title, variant = "poster", rank, progress, c
                 </div>
               </div>
             </div>
+
+            {rank !== undefined && (
+              <span className="absolute left-2 top-2 grid size-8 place-items-center rounded-full bg-black/60 font-display text-lg font-black text-gold ring-1 ring-gold/50 backdrop-blur-md">
+                {rank}
+              </span>
+            )}
 
             {badge && (
               <span className="absolute left-2 top-2 rounded bg-gold px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-ink shadow">

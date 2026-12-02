@@ -30,7 +30,7 @@ interface StoreState {
   initialized: Promise<void> | null;
 }
 
-const g = globalThis as unknown as { __catalogStore?: StoreState };
+const g = globalThis as unknown as { __catalogStore?: StoreState; __lastEnrich?: number };
 const state: StoreState = (g.__catalogStore ??= {
   catalog: null,
   titles: [],
@@ -119,6 +119,12 @@ export async function getStore() {
   await init();
   // After a code reload the old in-memory state may predate newer indexes.
   if (state.catalog && !state.tokens?.size) index(state.catalog);
+  // Pick up TMDB being switched on (or new titles) without a restart.
+  const now = Date.now();
+  if (state.catalog && tmdbEnabled() && !enrichmentStatus().running && now - (g.__lastEnrich ?? 0) > 10 * 60_000) {
+    g.__lastEnrich = now;
+    void enrichInBackground(newestFirst(state.titles));
+  }
   if (!state.catalog) {
     await rebuild();
   } else if (Date.now() - new Date(state.catalog.generatedAt).getTime() > TTL_MS) {

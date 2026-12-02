@@ -134,16 +134,6 @@ video::cue {
 }
 .bulb { animation: bulb 1.05s ease-in-out infinite; }
 
-/* Film leader flicker */
-@keyframes flicker {
-  0%, 100% { opacity: 0.9; }
-  12% { opacity: 0.6; }
-  20% { opacity: 1; }
-  47% { opacity: 0.75; }
-  62% { opacity: 1; }
-  80% { opacity: 0.7; }
-}
-.leader-flicker { animation: flicker 0.35s steps(2) infinite; }
 
 /* Sprocket holes for filmstrips */
 .sprockets {
@@ -158,16 +148,7 @@ video::cue {
   background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 30%), rgb(255 230 180 / 0.08), transparent 60%);
 }
 
-@property --sweep {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
 
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 
 @keyframes ring {
   0%, 60%, 100% { transform: rotate(0); }
@@ -181,4 +162,32 @@ video::cue {
 html[data-input="remote"] :focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 3px;
+}
+
+/* Opening title card (IntroSplash) */
+.intro-word {
+  animation: intro-grow 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.intro-letter {
+  animation: intro-zoom 1.5s cubic-bezier(0.23, 1.62, 0.65, 0.87) both;
+}
+.intro-char {
+  color: transparent;
+  animation: intro-shadow 1.5s cubic-bezier(0.23, 1.62, 0.65, 0.87) both;
+}
+@keyframes intro-grow {
+  from { transform: scale(0.9); }
+  to { transform: scale(1.06); }
+}
+@keyframes intro-zoom {
+  0% { transform: scale(0.6) translateY(0.15em); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: scale(1.1) translateY(0); }
+  100% { transform: scale(0.94); opacity: 1; }
+}
+@keyframes intro-shadow {
+  0% { color: transparent; text-shadow: none; }
+  10% { color: var(--intro-fill); }
+  50% { color: var(--intro-fill); text-shadow: var(--intro-long); }
+  100% { color: var(--intro-fill); text-shadow: 0 0 40px rgb(242 181 68 / 0.18); }
 }

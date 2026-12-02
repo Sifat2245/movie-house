@@ -75,8 +75,15 @@ export async function getFrame(url: string, fraction: number, width: number): Pr
   return job;
 }
 
+// 1×1 transparent GIF: "no frame" without a console-spamming 404.
+const EMPTY_GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+
 export function imageResponse(img: Buffer | null) {
-  if (!img) return new Response("No frame", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  if (!img) {
+    return new Response(new Uint8Array(EMPTY_GIF), {
+      headers: { "Content-Type": "image/gif", "Cache-Control": "public, max-age=600", "X-No-Frame": "1" },
+    });
+  }
   return new Response(new Uint8Array(img), {
     headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable" },
   });

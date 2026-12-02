@@ -122,6 +122,22 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
             )}
             {debounced && (
               <ul className="max-h-[60vh] overflow-y-auto py-2">
+                {(data?.people ?? []).slice(0, 3).map((p) => (
+                  <li key={`p${p.id}`}>
+                    <Link href={`/person/${p.id}`} onClick={close} className="flex items-center gap-3 px-4 py-2 hover:bg-white/6">
+                      <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-surface-2">
+                        {p.photo && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.photo} alt="" className="size-full object-cover" />
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{p.name}</span>
+                        <span className="block truncate text-sm text-muted">{p.knownFor ?? "Person"}{p.knownTitles.length ? ` · ${p.knownTitles.join(", ")}` : ""}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
                 {results.map((t, i) => (
                   <li key={t.id}>
                     <Link

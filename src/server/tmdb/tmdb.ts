@@ -11,10 +11,10 @@ const API_KEY = process.env.TMDB_API_KEY?.trim();
 const TOKEN = process.env.TMDB_ACCESS_TOKEN?.trim();
 export const tmdbEnabled = () => Boolean(API_KEY || TOKEN);
 
-const IMG = "https://image.tmdb.org/t/p";
-const CACHE_FILE = "tmdb-cache.json";
+export const IMG = "https://image.tmdb.org/t/p";
+const CACHE_FILE = "tmdb-cache-v2.json";
 
-const GENRES: Record<number, string> = {
+export const GENRES: Record<number, string> = {
   28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
   99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
   27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
@@ -35,8 +35,8 @@ interface TmdbState {
   disabledUntil: number;
 }
 
-const g = globalThis as unknown as { __tmdb?: TmdbState };
-const state: TmdbState = (g.__tmdb ??= {
+const g = globalThis as unknown as { __tmdb2?: TmdbState };
+const state: TmdbState = (g.__tmdb2 ??= {
   cache: new Map(),
   loaded: null,
   inflight: new Map(),
@@ -62,13 +62,13 @@ function scheduleSave() {
   }, 5_000);
 }
 
-const normalize = (s: string) =>
+export const normalize = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 export const metaKey = (t: Pick<Title, "kind" | "name" | "year">) =>
   `${t.kind === "series" ? "tv" : "movie"}:${normalize(t.name)}:${t.year ?? ""}`;
 
-async function tmdbGet(path: string, params: Record<string, string>) {
+export async function tmdbGet(path: string, params: Record<string, string>) {
   const url = new URL(`https://api.themoviedb.org/3${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   if (API_KEY && !TOKEN) url.searchParams.set("api_key", API_KEY);
@@ -92,6 +92,8 @@ interface TmdbResult {
   id: number;
   title?: string;
   name?: string;
+  original_title?: string;
+  original_name?: string;
   overview?: string;
   poster_path?: string | null;
   backdrop_path?: string | null;
@@ -119,11 +121,8 @@ async function lookup(t: Pick<Title, "kind" | "name" | "year">): Promise<CacheEn
   const results: TmdbResult[] = data.results ?? [];
   if (!results.length) return null;
 
-  const want = normalize(t.name);
-  const best =
-    results.find((r) => normalize(r.title ?? r.name ?? "") === want && (r.poster_path || r.backdrop_path)) ??
-    results.find((r) => r.poster_path) ??
-    results[0];
+  const best = pickBest(t, results);
+  if (!best) return null;
 
   return {
     tmdbId: best.id,
@@ -137,6 +136,47 @@ async function lookup(t: Pick<Title, "kind" | "name" | "year">): Promise<CacheEn
     genres: [...new Set((best.genre_ids ?? []).map((id) => GENRES[id]).filter(Boolean))],
     releaseDate: best.release_date ?? best.first_air_date,
   };
+}
+
+const yearOf = (r: TmdbResult) => Number((r.release_date ?? r.first_air_date ?? "").slice(0, 4)) || undefined;
+
+/** Loose title equality: exact, or one name is the other plus a subtitle ("Dune" vs "Dune Part One"). */
+function nameScore(want: string, r: TmdbResult) {
+  let best = 0;
+  for (const raw of [r.title, r.name, r.original_title, r.original_name]) {
+    if (!raw) continue;
+    const n = normalize(raw);
+    if (n === want) return 3;
+    const strip = (x: string) => x.replace(/^the /, "").replace(/ (and|&) /g, " ");
+    if (strip(n) === strip(want)) best = Math.max(best, 2.8);
+    // "SpiderMan" vs "Spider-Man", "X Men" vs "X-Men".
+    if (n.replace(/ /g, "") === want.replace(/ /g, "")) best = Math.max(best, 2.7);
+    const [short, long] = n.length < want.length ? [n, want] : [want, n];
+    if (short.length >= 4 && long.startsWith(short) && short.length / long.length >= 0.45) best = Math.max(best, 1.6);
+  }
+  return best;
+}
+
+/**
+ * Only accept a result whose name agrees with ours and whose year is within
+ * one of ours. A wrong poster is worse than the generated one.
+ */
+function pickBest(t: Pick<Title, "name" | "year">, results: TmdbResult[]) {
+  const want = normalize(t.name);
+  let best: TmdbResult | null = null;
+  let bestScore = 0;
+  for (const r of results.slice(0, 12)) {
+    const ns = nameScore(want, r);
+    if (!ns) continue;
+    const ry = yearOf(r);
+    if (t.year && ry && Math.abs(ry - t.year) > 1) continue;
+    const score = ns + (t.year && ry === t.year ? 1 : 0) + Math.min((r.vote_count ?? 0) / 2000, 0.8) + (r.poster_path ? 0.3 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  return best;
 }
 
 /** Cached metadata only; never hits the network. */
@@ -191,7 +231,7 @@ export async function enrichInBackground(titles: Title[]) {
   });
   state.background = { done: 0, total: todo.length, running: true };
   try {
-    await mapLimit(todo, 4, async (t) => {
+    await mapLimit(todo, 8, async (t) => {
       // A rejected key parks TMDB for an hour: stop rather than spin.
       if (state.disabledUntil - Date.now() > 60_000) return;
       while (Date.now() < state.disabledUntil) await new Promise((r) => setTimeout(r, 2000));

@@ -1,7 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { LuCheck, LuDownload, LuListVideo, LuPlay, LuPlus, LuStar } from "react-icons/lu";
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { LuCheck, LuClapperboard, LuDownload, LuListVideo, LuPlay, LuPlus, LuStar } from "react-icons/lu";
+import TrailerModal from "@/components/shared/TrailerModal";
+import type { TmdbDetails } from "@/types/catalog";
 import Poster, { Backdrop } from "@/components/shared/Poster";
 import Badge from "@/components/common/Badge";
 import { Button, LinkButton } from "@/components/common/Button";
@@ -19,9 +24,13 @@ const rise = {
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const } },
 };
 
-export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
+export default function TitleHero({ detail, extras }: { detail: TitleDetailResponse; extras?: TmdbDetails | null }) {
   const t = detail.title;
   const meta = t.meta;
+  const [trailer, setTrailer] = useState<string | null>(null);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const genres = extras?.genres.length ? extras.genres : (meta?.genres ?? []);
+  const people = extras?.crew ?? [];
   const name = displayName(t);
   const { has, toggle } = useMyList();
   const { lastFor } = useWatchHistory();
@@ -58,12 +67,32 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
             {sectionLabel(t.section)}
             {bucketLabel && ` · ${bucketLabel}`}
           </motion.p>
-          <motion.h1
-            variants={rise}
-            className={cn("font-display font-black uppercase leading-[0.88] text-shadow", name.length > 30 ? "text-5xl sm:text-6xl" : "text-6xl sm:text-7xl lg:text-8xl")}
-          >
-            {name}
-          </motion.h1>
+          {extras?.logo && !logoFailed ? (
+            <motion.h1 variants={rise} className="relative h-28 w-full max-w-md sm:h-36">
+              <Image
+                src={extras.logo}
+                alt={name}
+                fill
+                unoptimized
+                priority
+                sizes="448px"
+                onError={() => setLogoFailed(true)}
+                className="object-contain object-left drop-shadow-[0_4px_24px_rgb(0_0_0/0.7)]"
+              />
+            </motion.h1>
+          ) : (
+            <motion.h1
+              variants={rise}
+              className={cn("font-display font-black uppercase leading-[0.88] text-shadow", name.length > 30 ? "text-5xl sm:text-6xl" : "text-6xl sm:text-7xl lg:text-8xl")}
+            >
+              {name}
+            </motion.h1>
+          )}
+          {extras?.tagline && (
+            <motion.p variants={rise} className="mt-3 font-display text-xl font-semibold uppercase tracking-wide text-cream/70">
+              {extras.tagline}
+            </motion.p>
+          )}
 
           <motion.div variants={rise} className="mt-4 flex flex-wrap items-center gap-2.5 text-sm text-cream/85">
             {meta?.rating ? (
@@ -73,7 +102,14 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
               </span>
             ) : null}
             {t.year && <span className="font-semibold">{t.year}</span>}
+            {extras?.certification && <Badge tone="solid">{extras.certification}</Badge>}
             <span>{kindLabel(t.kind)}</span>
+            {extras?.runtime && t.kind === "movie" && (
+              <span>
+                {Math.floor(extras.runtime / 60) ? `${Math.floor(extras.runtime / 60)}h ` : ""}
+                {extras.runtime % 60}m
+              </span>
+            )}
             {detail.seasons.length > 0 && (
               <span>
                 {detail.seasons.length} season{detail.seasons.length > 1 ? "s" : ""} · {episodeCount} episodes
@@ -87,15 +123,36 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
             {totalSize > 0 && <span className="text-cream/50">{formatBytes(totalSize)}</span>}
           </motion.div>
 
-          {meta?.genres.length ? (
-            <motion.p variants={rise} className="mt-2 text-sm text-cream/60">
-              {meta.genres.join(" · ")}
+          {genres.length ? (
+            <motion.p variants={rise} className="mt-2 flex flex-wrap gap-x-1 text-sm text-cream/60">
+              {genres.map((g, i) => (
+                <span key={g}>
+                  <Link href={`/browse?genre=${encodeURIComponent(g)}`} className="hover:text-gold">
+                    {g}
+                  </Link>
+                  {i < genres.length - 1 && " ·"}
+                </span>
+              ))}
             </motion.p>
           ) : null}
 
           <motion.p variants={rise} className="mt-4 max-w-2xl text-base leading-relaxed text-cream/75">
-            {meta?.overview ?? `Added to the server ${timeAgo(t.updatedAt)}.`}
+            {extras?.overview ?? meta?.overview ?? `Added to the server ${timeAgo(t.updatedAt)}.`}
           </motion.p>
+
+          {people.length > 0 && (
+            <motion.p variants={rise} className="mt-3 text-sm text-cream/60">
+              {people.map((p, i) => (
+                <span key={`${p.id}-${p.job}`}>
+                  <span className="text-cream/40">{p.job} </span>
+                  <Link href={`/person/${p.id}`} className="font-semibold text-cream/85 hover:text-gold">
+                    {p.name}
+                  </Link>
+                  {i < people.length - 1 && <span className="text-cream/30"> · </span>}
+                </span>
+              ))}
+            </motion.p>
+          )}
 
           <motion.div variants={rise} className="mt-7 flex flex-wrap items-center gap-3">
             {playKey ? (
@@ -107,6 +164,11 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
                 {resume ? `Resume${t.kind !== "movie" ? ` ${resume.fileLabel}` : ""}` : "Play"}
               </LinkButton>
             ) : null}
+            {extras?.trailer && (
+              <Button variant="glass" onClick={() => setTrailer(extras.trailer!.key)} icon={<LuClapperboard className="size-5" />} className="h-12">
+                Trailer
+              </Button>
+            )}
             <Button
               variant="glass"
               onClick={() => toggle(t)}
@@ -151,6 +213,7 @@ export default function TitleHero({ detail }: { detail: TitleDetailResponse }) {
           )}
         </div>
       </motion.div>
+      <TrailerModal videoKey={trailer} title={name} onClose={() => setTrailer(null)} />
     </section>
   );
 }
