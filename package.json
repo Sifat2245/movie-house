@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "scrape": "tsx scripts/scrape.ts"
+    "scrape": "tsx scripts/scrape.ts",
+    "home:up": "docker compose up -d --build",
+    "home:tunnel": "docker compose --profile tunnel up -d",
+    "home:logs": "docker compose logs -f --tail=100",
+    "home:down": "docker compose --profile tunnel down"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

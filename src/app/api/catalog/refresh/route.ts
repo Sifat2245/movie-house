@@ -1,7 +1,9 @@
 import { catalogStatus, refreshCatalog } from "@/server/catalog/store";
-import { jsonError } from "@/server/http";
+import { isPublicRequest, jsonError } from "@/server/http";
 
-export async function POST() {
+/** Re-crawl the FTP index now. Only from this machine or the LAN, never from the internet. */
+export async function POST(req: Request) {
+  if (isPublicRequest(req)) return Response.json({ error: "Not allowed" }, { status: 403 });
   try {
     await refreshCatalog();
     return Response.json(catalogStatus());

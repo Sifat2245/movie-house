@@ -1,0 +1,35 @@
+# Movie House at home:
+#   docker compose up -d --build            → site on http://localhost:4000 (and on your LAN)
+#   docker compose --profile tunnel up -d   → also publish it via Cloudflare Tunnel
+# See DEPLOY.md.
+services:
+  app:
+    build: .
+    image: moviehouse:latest
+    container_name: moviehouse
+    restart: unless-stopped
+    # Outbound traffic goes through this PC's ISP connection, so the
+    # container can reach the ftpbd servers just like the browser can.
+    ports:
+      - "4000:4000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      PORT: "4000"
+      HOSTNAME: "0.0.0.0"
+    volumes:
+      - ./data:/app/data
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: moviehouse-tunnel
+    restart: unless-stopped
+    # In the Cloudflare dashboard, point the public hostname at http://moviehouse:4000
+    command: tunnel --no-autoupdate run
+    env_file:
+      - path: .env.tunnel
+        required: false
+    depends_on:
+      - app
+    profiles: ["tunnel"]

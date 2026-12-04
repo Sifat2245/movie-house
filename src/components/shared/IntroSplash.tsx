@@ -6,9 +6,10 @@ import { AnimatePresence, motion } from "framer-motion";
 /**
  * Opening title card: "MOVIE HOUSE" in big condensed letters, each fanned
  * out in 3D, popping in one after another with a long gold shadow that
- * sweeps out and back. Plays once per browser tab; any key or click skips.
+ * sweeps out and back. Plays on every full page load or reload (in-app
+ * navigation doesn't remount the root layout, so it won't replay while
+ * browsing). Any key or click skips it.
  */
-const KEY = "moviehouse:intro-played";
 const WORDS = [
   { text: "MOVIE", gold: false },
   { text: "HOUSE", gold: true },
@@ -31,14 +32,8 @@ export default function IntroSplash() {
     const hold =
       process.env.NODE_ENV !== "production" &&
       new URLSearchParams(location.search).get("intro") === "hold";
-    if (
-      !hold &&
-      (sessionStorage.getItem(KEY) ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    )
-      return;
+    if (!hold && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (location.pathname.startsWith("/watch")) return;
-    sessionStorage.setItem(KEY, "1");
     const start = setTimeout(() => setShow(true), 0);
     const end = hold ? undefined : setTimeout(() => setShow(false), DURATION);
     const skip = () => setShow(false);

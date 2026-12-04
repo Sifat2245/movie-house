@@ -1,0 +1,10 @@
+# Keep secrets, caches and local build output out of the image.
+.env*
+!.env.example
+node_modules
+.next
+data
+.git
+.vercel
+*.log
+coverage
